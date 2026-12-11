@@ -2,6 +2,7 @@ package tech.digitalyogi.rag;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,5 +56,30 @@ public class ChatSupportController {
                 metadata.getModel(),
                 usage == null ? null : usage.getTotalTokens());
     }
+    @GetMapping("support/product/structured")
+    WirelessChargingReply structured(@RequestParam String productId){
+        if (!productId.matches("S[0-9]+")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Product ID must be S followed by digits.");
+
+        }
+            return  chatClient.prompt()
+                    .system("""
+                             Classify wireless charging using this fictional catalog.
+                                                S7: UNSUPPORTED.
+                                                S8: SUPPORTED.
+                                                Any other product: UNKNOWN.
+                                                Copy the supplied product ID and give a short reason.
+                            """)
+                    .user( user -> user
+                            .text("Product: {productId}\nQuestion: Does it charge wirelessly?")
+                            .param("productId", productId))
+                    .call()
+                    .entity(WirelessChargingReply.class , spec->spec.useProviderStructuredOutput());
+
+
+    }
+
+
 
 }
